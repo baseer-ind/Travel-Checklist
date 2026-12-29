@@ -88,21 +88,21 @@ async function meWith(sessionCookie) { const r = await fetch(base + "/api/me", {
   await test("health", async () => { const r = await client()("GET", "/api/health"); assert.equal(r.status, 200); assert.deepEqual(r.body, { ok: true, storage: "file", adminConfigured: true, signupOpen: true }); });
   const amina = client(), bilal = client(), admin = client(), stranger = client(), solo = client();
   await test("signup with no code creates a solo account", async () => {
-    const r = await solo("POST", "/api/signup", { username: "Solo", password: "secret9" });
+    const r = await solo("POST", "/api/signup", { username: "Solo", password: "secret9a" });
     assert.equal(r.status, 201); assert.equal(r.body.user.username, "Solo");
     const fam = await solo("GET", "/api/family"); assert.equal(fam.status, 200); assert.equal(fam.body.circle, null);
   });
   await test("signup with a valid code joins that circle", async () => {
-    const r = await amina("POST", "/api/signup", { username: "Amina", password: "secret1", code: "FAMILY" });
+    const r = await amina("POST", "/api/signup", { username: "Amina", password: "secret1a", code: "FAMILY" });
     assert.equal(r.status, 201); assert.equal(r.body.user.username, "Amina");
     const fam = await amina("GET", "/api/family"); assert.notEqual(fam.body.circle, null); assert.equal(fam.body.code, "family");
   });
-  await test("signup with a wrong code is refused", async () => { assert.equal((await client()("POST", "/api/signup", { username: "Nocode", password: "secret9", code: "not-a-real-code" })).status, 400); });
-  await test("duplicate name is rejected (case-insensitive)", async () => { assert.equal((await client()("POST", "/api/signup", { username: "amina", password: "secret1", code: "family" })).status, 409); });
-  await test("bad names and short passwords rejected", async () => { assert.equal((await client()("POST", "/api/signup", { username: "a", password: "secret1", code: "family" })).status, 400); assert.equal((await client()("POST", "/api/signup", { username: "Okay", password: "123", code: "family" })).status, 400); });
+  await test("signup with a wrong code is refused", async () => { assert.equal((await client()("POST", "/api/signup", { username: "Nocode", password: "secret9a", code: "not-a-real-code" })).status, 400); });
+  await test("duplicate name is rejected (case-insensitive)", async () => { assert.equal((await client()("POST", "/api/signup", { username: "amina", password: "secret1a", code: "family" })).status, 409); });
+  await test("bad names and short passwords rejected", async () => { assert.equal((await client()("POST", "/api/signup", { username: "a", password: "secret1a", code: "family" })).status, 400); assert.equal((await client()("POST", "/api/signup", { username: "Okay", password: "123", code: "family" })).status, 400); });
   await test("me after signup", async () => { const r = await amina("GET", "/api/me"); assert.equal(r.body.user.username, "Amina"); });
   await test("login wrong password", async () => { assert.equal((await client()("POST", "/api/login", { username: "Amina", password: "nope00" })).status, 401); });
-  await test("login right password", async () => { const r = await bilal("POST", "/api/signup", { username: "Bilal", password: "secret2", code: "family" }); assert.equal(r.status, 201); const l = await client()("POST", "/api/login", { username: "bilal", password: "secret2" }); assert.equal(l.status, 200); });
+  await test("login right password", async () => { const r = await bilal("POST", "/api/signup", { username: "Bilal", password: "secret2a", code: "family" }); assert.equal(r.status, 201); const l = await client()("POST", "/api/login", { username: "bilal", password: "secret2a" }); assert.equal(l.status, 200); });
   await test("admin login from env password", async () => { const r = await admin("POST", "/api/login", { username: "admin", password: "test-admin-pw" }); assert.equal(r.status, 200); assert.equal(r.body.user.role, "admin"); });
 
   await test("config reports google enabled", async () => { const r = await client()("GET", "/api/config"); assert.equal(r.status, 200); assert.equal(r.body.googleEnabled, true); });
@@ -218,22 +218,72 @@ async function meWith(sessionCookie) { const r = await fetch(base + "/api/me", {
   await test("family view shows members, hides private items", async () => { const r = await bilal("GET", "/api/family"); assert.equal(r.status, 200); const names = r.body.members.map((m) => m.username).sort(); assert.deepEqual(names, ["Amina", "Bilal", "admin"]); const am = r.body.members.find((m) => m.username === "Amina"); assert.equal(am.items, 1); const txt = JSON.stringify(r.body); assert.ok(!txt.includes("Secret scarf")); });
   await test("member detail hides private items", async () => { const r = await bilal("GET", "/api/family/amina"); assert.equal(r.status, 200); assert.ok(!JSON.stringify(r.body).includes("Secret scarf")); assert.ok(JSON.stringify(r.body).includes("Jacket")); });
   await test("activity feed reports packing, never private items", async () => { const d = sampleTrip(); d.trips[0].lists[0].items[0].state = "packed"; d.trips[0].lists[0].items[1].state = "packed"; await amina("PUT", "/api/data", { data: d }); const r = await bilal("GET", "/api/family"); const txt = JSON.stringify(r.body.feed); assert.ok(txt.includes("Jacket")); assert.ok(!txt.includes("Secret scarf")); assert.ok(r.body.unread >= 1); await bilal("POST", "/api/family/seen", {}); assert.equal((await bilal("GET", "/api/family/unread")).body.unread, 0); });
-  await test("someone outside the family can't see a member", async () => { const c = client(); await c("POST", "/api/signup", { username: "Outsider", password: "secret3", code: "family" }); await c("POST", "/api/family/join", { code: "otherfam" }); assert.equal((await c("GET", "/api/family/amina")).status, 403); });
+  await test("someone outside the family can't see a member", async () => { const c = client(); await c("POST", "/api/signup", { username: "Outsider", password: "secret3a", code: "family" }); await c("POST", "/api/family/join", { code: "otherfam" }); assert.equal((await c("GET", "/api/family/amina")).status, 403); });
   await test("admin users list has counts, no private names", async () => { const r = await admin("GET", "/api/admin/users"); assert.equal(r.status, 200); const am = r.body.users.find((u) => u.username === "Amina"); assert.equal(am.privateItems, 1); assert.ok(!JSON.stringify(r.body).includes("Secret scarf")); });
   await test("admin overview and feed", async () => { const o = await admin("GET", "/api/admin/overview"); assert.ok(o.body.trips.some((t) => t.username === "Amina" && t.trip === "Trip to Tokyo")); const f = await admin("GET", "/api/admin/feed"); assert.ok(!JSON.stringify(f.body).includes("Secret scarf")); const d = await admin("GET", "/api/admin/users/amina/data"); assert.equal(d.body.privateItems, 1); assert.ok(!JSON.stringify(d.body).includes("Secret scarf")); });
   await test("non-admin cannot use admin routes", async () => { assert.equal((await amina("GET", "/api/admin/users")).status, 403); assert.equal((await amina("DELETE", "/api/admin/users/bilal")).status, 403); });
   let temp;
   await test("admin adds a member with a temporary password", async () => { const r = await admin("POST", "/api/admin/users", { username: "Dara" }); assert.equal(r.status, 201); temp = r.body.password; assert.ok(temp.length >= 6); assert.equal(r.body.user.mustChange, true); });
-  await test("new member must change password, then is normal", async () => { const d = client(); const l = await d("POST", "/api/login", { username: "Dara", password: temp }); assert.equal(l.body.user.mustChange, true); assert.equal((await d("POST", "/api/password", { current: "wrong1", newPassword: "mine123" })).status, 403); const ok = await d("POST", "/api/password", { current: temp, newPassword: "mine123" }); assert.equal(ok.status, 200); assert.equal(ok.body.user.mustChange, false); assert.equal((await client()("POST", "/api/login", { username: "Dara", password: temp })).status, 401); });
-  await test("changing password signs out other devices", async () => { const a2 = client(); await a2("POST", "/api/login", { username: "Amina", password: "secret1" }); await amina("POST", "/api/password", { current: "secret1", newPassword: "secret9" }); assert.equal((await a2("GET", "/api/data")).status, 401); assert.equal((await amina("GET", "/api/data")).status, 200); });
-  await test("lock-out after 8 wrong tries, admin reset unlocks", async () => { for (let i = 0; i < 8; i++) await client()("POST", "/api/login", { username: "Bilal", password: "wrong0" + i }); assert.equal((await client()("POST", "/api/login", { username: "Bilal", password: "secret2" })).status, 429); const r = await admin("POST", "/api/admin/users/bilal/reset", { password: "fresh12" }); assert.equal(r.status, 200); assert.equal((await client()("POST", "/api/login", { username: "Bilal", password: "fresh12" })).status, 200); });
-  await test("admin cannot delete self; can delete a member", async () => { assert.equal((await admin("DELETE", "/api/admin/users/admin")).status, 400); assert.equal((await admin("DELETE", "/api/admin/users/dara")).status, 200); assert.equal((await client()("POST", "/api/login", { username: "Dara", password: "mine123" })).status, 401); });
+  await test("new member must change password, then is normal", async () => { const d = client(); const l = await d("POST", "/api/login", { username: "Dara", password: temp }); assert.equal(l.body.user.mustChange, true); assert.equal((await d("POST", "/api/password", { current: "wrong1", newPassword: "mine123a" })).status, 403); const ok = await d("POST", "/api/password", { current: temp, newPassword: "mine123a" }); assert.equal(ok.status, 200); assert.equal(ok.body.user.mustChange, false); assert.equal((await client()("POST", "/api/login", { username: "Dara", password: temp })).status, 401); });
+  await test("changing password signs out other devices", async () => { const a2 = client(); await a2("POST", "/api/login", { username: "Amina", password: "secret1a" }); await amina("POST", "/api/password", { current: "secret1a", newPassword: "secret9a" }); assert.equal((await a2("GET", "/api/data")).status, 401); assert.equal((await amina("GET", "/api/data")).status, 200); });
+  await test("lock-out after 8 wrong tries, admin reset unlocks", async () => { for (let i = 0; i < 8; i++) await client()("POST", "/api/login", { username: "Bilal", password: "wrong0" + i }); assert.equal((await client()("POST", "/api/login", { username: "Bilal", password: "secret2a" })).status, 429); const r = await admin("POST", "/api/admin/users/bilal/reset", { password: "fresh12a" }); assert.equal(r.status, 200); assert.equal((await client()("POST", "/api/login", { username: "Bilal", password: "fresh12a" })).status, 200); });
+  await test("admin cannot delete self; can delete a member", async () => { assert.equal((await admin("DELETE", "/api/admin/users/admin")).status, 400); assert.equal((await admin("DELETE", "/api/admin/users/dara")).status, 200); assert.equal((await client()("POST", "/api/login", { username: "Dara", password: "mine123a" })).status, 401); });
   await test("sharing code: view only, private items hidden", async () => { const r = await amina("POST", "/api/share/1"); assert.equal(r.status, 200); const code = r.body.code; const v = await stranger("GET", "/api/shared/" + code); assert.equal(v.status, 200); assert.equal(v.body.ownerName, "Amina"); assert.ok(!JSON.stringify(v.body).includes("Secret scarf")); await amina("DELETE", "/api/share/1"); assert.equal((await stranger("GET", "/api/shared/" + code)).status, 404); });
-  await test("admin reset signed Bilal out everywhere", async () => { assert.equal((await bilal("GET", "/api/data")).status, 401); assert.equal((await bilal("POST", "/api/login", { username: "Bilal", password: "fresh12" })).status, 200); await bilal("POST", "/api/password", { current: "fresh12", newPassword: "secret2" }); });
+  await test("admin reset signed Bilal out everywhere", async () => { assert.equal((await bilal("GET", "/api/data")).status, 401); assert.equal((await bilal("POST", "/api/login", { username: "Bilal", password: "fresh12a" })).status, 200); await bilal("POST", "/api/password", { current: "fresh12a", newPassword: "secret2a" }); });
+
+  // --- Phase 2 hardening regression tests ---
+  await test("sign out all devices: current session kept, others revoked", async () => {
+    const other = client();
+    assert.equal((await other("POST", "/api/login", { username: "Amina", password: "secret9a" })).status, 200);
+    assert.equal((await other("GET", "/api/data")).status, 200);
+    assert.equal((await amina("POST", "/api/account/signout-all", {})).status, 200);
+    assert.equal((await other("GET", "/api/data")).status, 401, "the other device is signed out");
+    assert.equal((await amina("GET", "/api/data")).status, 200, "the device that asked stays signed in");
+  });
+  await test("password policy: short and common passwords rejected, a strong one is accepted", async () => {
+    const c = client();
+    assert.equal((await c("POST", "/api/signup", { username: "Shorty", password: "short7" })).status, 400, "6 chars < min 8");
+    assert.equal((await c("POST", "/api/signup", { username: "Commoner", password: "Password123" })).status, 400, "common password (case-insensitive)");
+    assert.equal((await c("POST", "/api/signup", { username: "Strong", password: "paqu-river7" })).status, 201, "10+ chars, uncommon");
+  });
+  await test("CSRF: a write with neither Origin nor Referer is blocked", async () => {
+    const lr = await fetch(base + "/api/login", { method: "POST", headers: { "Content-Type": "application/json", Origin: base }, body: JSON.stringify({ username: "Amina", password: "secret9a" }) });
+    const cookie = (lr.headers.get("set-cookie") || "").split(";")[0];
+    const noOrigin = await fetch(base + "/api/logout", { method: "POST", headers: { "Content-Type": "application/json", Cookie: cookie } });
+    assert.equal(noOrigin.status, 403, "same cookie but no Origin/Referer is refused");
+    const withOrigin = await fetch(base + "/api/logout", { method: "POST", headers: { "Content-Type": "application/json", Cookie: cookie, Origin: base } });
+    assert.equal(withOrigin.status, 200, "same request with a matching Origin succeeds");
+  });
+  await test("production refuses to run without an explicit SESSION_SECRET (503)", async () => {
+    const pf = DATA + ".prod";
+    const s2 = createServer({ ADMIN_USERNAME: "admin", ADMIN_PASSWORD: "x", VERCEL: "1", ALLOW_FILE_STORE: "1", DATA_FILE: pf });
+    await new Promise((r) => s2.listen(0, r));
+    const r = await fetch("http://127.0.0.1:" + s2.address().port + "/api/health");
+    await new Promise((r) => s2.close(r));
+    try { fs.unlinkSync(pf); } catch (e) {}
+    assert.equal(r.status, 503, "every request fails loudly until SESSION_SECRET is set");
+  });
+  await test("family isolation: cross-family and no-circle reads denied; same-family read is trips-only", async () => {
+    const x = client(), y = client();
+    await x("POST", "/api/signup", { username: "IsoX", password: "iso-pass8" });
+    const code = (await x("POST", "/api/family/create", {})).body.code;
+    await x("PUT", "/api/data", { data: sampleTrip("Iso trip") });
+    await y("POST", "/api/signup", { username: "IsoY", password: "iso-pass8" });
+    assert.equal((await y("GET", "/api/family/isox")).status, 403, "a user with no family is denied");
+    await y("POST", "/api/family/create", {});
+    assert.equal((await y("GET", "/api/family/isox")).status, 403, "a user in a different family is denied");
+    assert.equal((await client()("GET", "/api/family/isox")).status, 401, "an anonymous caller is denied");
+    await y("POST", "/api/family/join", { code });
+    const ok = await y("GET", "/api/family/isox");
+    assert.equal(ok.status, 200, "a same-family member is allowed");
+    assert.ok(ok.body.data && Array.isArray(ok.body.data.trips), "the detail carries trips");
+    assert.ok(!("contacts" in ok.body.data) && !("myTemplates" in ok.body.data), "no private collections are exposed");
+    assert.ok(!JSON.stringify(ok.body).includes("Secret scarf"), "private items stay hidden across the family boundary");
+  });
   await test("group checklist: create, join, pack together", async () => { const g = await amina("POST", "/api/groups", { name: "Packing crew" }); assert.equal(g.status, 201); const id = g.body.group.id, code = g.body.group.code; const j = await bilal("POST", "/api/groups/join", { code }); assert.equal(j.status, 200); assert.equal(j.body.members.length, 2); const op = await bilal("POST", "/api/groups/" + id + "/op", { op: "addItem", listId: g.body.lists[0].id, name: "Tent" }); assert.equal(op.status, 200); const item = op.body.lists[0].items[0]; const p = await amina("POST", "/api/groups/" + id + "/op", { op: "setState", itemId: item.id, state: "packed" }); assert.equal(p.body.lists[0].items[0].by, "Amina"); assert.equal((await stranger("GET", "/api/groups/" + id)).status, 401); const a = await admin("GET", "/api/admin/groups"); assert.equal(a.body.groups[0].members.length, 2); });
   await test("family/create returns a code, joins the creator, and familyView shows it", async () => {
     const c = client();
-    assert.equal((await c("POST", "/api/signup", { username: "Fam1", password: "secret9" })).status, 201);
+    assert.equal((await c("POST", "/api/signup", { username: "Fam1", password: "secret9a" })).status, 201);
     const r = await c("POST", "/api/family/create", {});
     assert.equal(r.status, 200);
     assert.ok(typeof r.body.code === "string" && r.body.code.length === 6, "a 6-char code: " + r.body.code);
@@ -244,17 +294,17 @@ async function meWith(sessionCookie) { const r = await fetch(base + "/api/me", {
   });
   await test("two family creates return two different codes", async () => {
     const c1 = client(), c2 = client();
-    await c1("POST", "/api/signup", { username: "FamA", password: "secret9" });
-    await c2("POST", "/api/signup", { username: "FamB", password: "secret9" });
+    await c1("POST", "/api/signup", { username: "FamA", password: "secret9a" });
+    await c2("POST", "/api/signup", { username: "FamB", password: "secret9a" });
     const a = (await c1("POST", "/api/family/create", {})).body.code;
     const b = (await c2("POST", "/api/family/create", {})).body.code;
     assert.ok(a && b && a !== b, "distinct codes: " + a + " / " + b);
   });
   await test("a second user joins a generated family code and sees the creator", async () => {
     const c1 = client(), c2 = client();
-    await c1("POST", "/api/signup", { username: "Hostie", password: "secret9" });
+    await c1("POST", "/api/signup", { username: "Hostie", password: "secret9a" });
     const code = (await c1("POST", "/api/family/create", {})).body.code;
-    assert.equal((await c2("POST", "/api/signup", { username: "Guestie", password: "secret9" })).status, 201);
+    assert.equal((await c2("POST", "/api/signup", { username: "Guestie", password: "secret9a" })).status, 201);
     const j = await c2("POST", "/api/family/join", { code });
     assert.equal(j.status, 200);
     assert.deepEqual(j.body.members.map((m) => m.username).sort(), ["Guestie", "Hostie"]);
@@ -283,22 +333,22 @@ async function meWith(sessionCookie) { const r = await fetch(base + "/api/me", {
   await test("static files and PWA assets are served", async () => { for (const p of ["/", "/style.css", "/app.js", "/sw.js", "/manifest.webmanifest", "/icons/icon-192.png"]) { const r = await fetch(base + p); assert.equal(r.status, 200, p); } assert.equal((await fetch(base + "/../package.json")).status, 404); });
   await test("self-service delete removes the account + data; admin can't self-delete", async () => {
     const c = client();
-    assert.equal((await c("POST", "/api/signup", { username: "Deleteme", password: "secret5", code: "family" })).status, 201);
+    assert.equal((await c("POST", "/api/signup", { username: "Deleteme", password: "secret5a", code: "family" })).status, 201);
     const delData = sampleTrip("Delete trip"); delData.contacts = [{ id: "dc1", name: "ICE", phone: "+15559999", relation: "Partner" }];
     assert.equal((await c("PUT", "/api/data", { data: delData })).status, 200);
     assert.ok(JSON.stringify((await c("GET", "/api/data")).body).includes("+15559999"), "emergency contact saved before delete");
     assert.equal((await c("DELETE", "/api/account")).status, 200);
     // account + data (trips AND emergency contacts) are gone: the cleared session can't read data
     assert.equal((await c("GET", "/api/data")).status, 401);
-    assert.equal((await client()("POST", "/api/login", { username: "deleteme", password: "secret5" })).status, 401);
+    assert.equal((await client()("POST", "/api/login", { username: "deleteme", password: "secret5a" })).status, 401);
     // the config-based admin account can't be self-deleted here
     assert.equal((await admin("DELETE", "/api/account")).status, 400);
   });
 
   await test("emergency contacts are private: never visible to a family member or admin", async () => {
     const owner = client(), mate = client();
-    assert.equal((await owner("POST", "/api/signup", { username: "Carer", password: "secret9", code: "family" })).status, 201);
-    assert.equal((await mate("POST", "/api/signup", { username: "Matey", password: "secret9", code: "family" })).status, 201);
+    assert.equal((await owner("POST", "/api/signup", { username: "Carer", password: "secret9a", code: "family" })).status, 201);
+    assert.equal((await mate("POST", "/api/signup", { username: "Matey", password: "secret9a", code: "family" })).status, 201);
     const data = sampleTrip("Carer trip");
     data.contacts = [{ id: "ec1", name: "Mum", phone: "+15550100", relation: "Mother" }];
     assert.equal((await owner("PUT", "/api/data", { data })).status, 200);
@@ -317,7 +367,7 @@ async function meWith(sessionCookie) { const r = await fetch(base + "/api/me", {
 
   await test("saved templates round-trip through the data endpoint and never reach family or admin", async () => {
     const owner = client();
-    assert.equal((await owner("POST", "/api/signup", { username: "Tmpler", password: "secret9", code: "family" })).status, 201);
+    assert.equal((await owner("POST", "/api/signup", { username: "Tmpler", password: "secret9a", code: "family" })).status, 201);
     const data = sampleTrip("Tmpler trip");
     data.myTemplates = [{ id: "my-abc", label: "Ski kit", emoji: "⭐", lists: [["Slopes", "⛷️", "packing", [["🧤", "Gloves", 2, true], ["🥽", "Goggles", null, null]]]] }];
     assert.equal((await owner("PUT", "/api/data", { data })).status, 200);
@@ -355,7 +405,7 @@ async function meWith(sessionCookie) { const r = await fetch(base + "/api/me", {
     }
   });
 
-  await test("data survives a server restart", async () => { await new Promise((r) => server.close(r)); await new Promise((r) => setTimeout(r, 150)); server = createServer(env); await new Promise((r) => server.listen(0, r)); base = "http://127.0.0.1:" + server.address().port; const c = client(); assert.equal((await c("POST", "/api/login", { username: "Amina", password: "secret9" })).status, 200); const d = await c("GET", "/api/data"); assert.equal(d.body.data.trips[0].name, "Trip to Tokyo"); });
+  await test("data survives a server restart", async () => { await new Promise((r) => server.close(r)); await new Promise((r) => setTimeout(r, 150)); server = createServer(env); await new Promise((r) => server.listen(0, r)); base = "http://127.0.0.1:" + server.address().port; const c = client(); assert.equal((await c("POST", "/api/login", { username: "Amina", password: "secret9a" })).status, 200); const d = await c("GET", "/api/data"); assert.equal(d.body.data.trips[0].name, "Trip to Tokyo"); });
 
   server.close();
   tokenSrv.close();

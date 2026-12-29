@@ -490,7 +490,7 @@
     var go = el("button", "v2-btn full", "Set new password"); go.type = "submit"; form.appendChild(go);
     form.addEventListener("submit", function (ev) {
       ev.preventDefault(); err.style.display = "none";
-      var p = pw.input.value; if (!p || p.length < 6) { err.textContent = "Password must be at least 6 characters."; err.style.display = "block"; return; }
+      var p = pw.input.value; if (!p || p.length < 8) { err.textContent = "Password must be at least 8 characters."; err.style.display = "block"; return; }
       go.disabled = true; go.textContent = "Please wait…";
       api("POST", "/api/password/reset", { token: token, password: p }).then(function (r) {
         user = r.user; try { history.replaceState(null, "", "/"); } catch (e) {} return afterLogin();
@@ -515,7 +515,7 @@
   function passwordForm(forced) {
     var form = document.createElement("form"); form.noValidate = true; form.style.cssText = "display:flex;flex-direction:column;gap:12px";
     var msg = el("p", "v2-alert bad"); msg.setAttribute("role", "alert"); msg.style.display = "none";
-    var cur = v2PwField("pCur", forced ? "Temporary password" : "Current password", "current-password"), n1 = v2PwField("pNew", "New password (6+ characters)", "new-password"), n2 = v2PwField("pNew2", "New password again", "new-password");
+    var cur = v2PwField("pCur", forced ? "Temporary password" : "Current password", "current-password"), n1 = v2PwField("pNew", "New password (8+ characters)", "new-password"), n2 = v2PwField("pNew2", "New password again", "new-password");
     form.appendChild(msg); form.appendChild(cur.wrap); form.appendChild(n1.wrap); form.appendChild(n2.wrap);
     var go = el("button", "v2-btn full", "Save new password"); go.type = "submit"; form.appendChild(go);
     form.addEventListener("submit", function (ev) {
@@ -589,6 +589,14 @@
     finish();
   }
 
+  // Sign out everywhere else: revokes every other session (and any outstanding reset link) but keeps this
+  // device signed in — the server re-issues this device's cookie. For a lost phone or a shared password.
+  function signOutAllDevices() {
+    confirmBox("Sign out other devices?", "You'll stay signed in here, but Baggo will be signed out on every other phone or computer. Use this if you've lost a device or shared your password.", "Sign out other devices", function () {
+      api("POST", "/api/account/signout-all", {}).then(function () { toast("Signed out of all other devices."); }).catch(function (e) { toast(errText(e)); });
+    });
+  }
+
   /* ================= account + admin ================= */
   function renderAccount() {
     var wrap = gShell(false); appHeader(wrap, function () { appGo("home"); });
@@ -621,6 +629,11 @@
     dataCard.appendChild(btn("v2-btn sec full", "Export all my data (JSON)", exportData));
     dataCard.appendChild(btn("v2-btn sec full v2-danger-btn", "Delete my account", deleteAccount));
     wrap.appendChild(dataCard);
+    var secCard = el("div", "v2-card"); secCard.style.cssText = "display:flex;flex-direction:column;gap:10px";
+    secCard.appendChild(el("h2", "v2-h2", "Security"));
+    secCard.appendChild(el("p", "v2-sub", "Lost a device, or shared your password? Sign Baggo out everywhere except here."));
+    secCard.appendChild(btn("v2-btn sec full", "Sign out all other devices", signOutAllDevices));
+    wrap.appendChild(secCard);
     var ecCard = el("div", "v2-card"); ecCard.style.cssText = "display:flex;flex-direction:column;gap:10px";
     ecCard.appendChild(el("h2", "v2-h2", "Emergency contacts"));
     ecCard.appendChild(el("p", "v2-sub", "Private to you — carry key phone numbers for emergencies. Never shown to family, groups or admins."));

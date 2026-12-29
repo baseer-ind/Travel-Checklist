@@ -108,7 +108,7 @@ async function a11y(page, label) {
   const page = await context.newPage();
 
   await test("sign up, create a trip, add and tick an item", async () => {
-    await signup(page, "Walker", "secret1");
+    await signup(page, "Walker", "secret1a");
     // a brand-new account lands on the empty v2 Home — nothing is seeded
     await page.getByRole("heading", { name: "Where to next?" }).waitFor({ timeout: 8000 });
     await createTrip(page, "Trip to Tokyo");
@@ -161,12 +161,12 @@ async function a11y(page, label) {
     const a = await A.newPage(), b = await B.newPage();
 
     // Device A signs up and makes a trip — createTrip leaves A on the new trip's screen.
-    await signup(a, "Dyad", "secret1");
+    await signup(a, "Dyad", "secret1a");
     await createTrip(a, "Trip to Tokyo");
     await a.getByText("✓ Saved").waitFor({ timeout: 8000 });
 
     // Device B logs into the same account, pulls the trip and opens it from Home.
-    await login(b, "Dyad", "secret1");
+    await login(b, "Dyad", "secret1a");
     await openTrip(b, "Trip to Tokyo");
     await b.getByText("✓ Saved").waitFor({ timeout: 8000 });
 
@@ -216,7 +216,7 @@ async function a11y(page, label) {
     await p.goto(b2 + "/", { waitUntil: "networkidle" });
     await p.getByRole("button", { name: "Sign in" }).click();
     await p.getByRole("tab", { name: "Create account" }).click();
-    await p.locator("#aName").fill("Upd"); await p.locator("#aPass").fill("secret1"); await p.locator("#aCode").fill("family");
+    await p.locator("#aName").fill("Upd"); await p.locator("#aPass").fill("secret1a"); await p.locator("#aCode").fill("family");
     await p.getByRole("button", { name: "Create my account" }).click();
     await p.locator("#main h1", { hasText: "Hi Upd" }).first().waitFor({ timeout: 8000 });   // v2 Home
     // Without clients.claim(), the first worker controls only the NEXT navigation — reload once so v1 is the controller.
@@ -496,7 +496,7 @@ async function a11y(page, label) {
     await pg.getByLabel("Main").getByRole("button", { name: "Together" }).click();
     await pg.getByRole("button", { name: "Create an account" }).click();
     await pg.getByRole("tab", { name: "Create account" }).click();
-    await pg.locator("#aName").fill("Mover"); await pg.locator("#aPass").fill("secret1"); await pg.locator("#aCode").fill("family");
+    await pg.locator("#aName").fill("Mover"); await pg.locator("#aPass").fill("secret1a"); await pg.locator("#aCode").fill("family");
     await pg.getByRole("button", { name: "Create my account" }).click();
     // migration toast + landing in the (v1) signed-in app with the trip present
     await pg.getByText(/added to your account/).waitFor({ timeout: 8000 });
@@ -516,7 +516,7 @@ async function a11y(page, label) {
     await mp.goto(base + "/", { waitUntil: "networkidle" });
     await mp.getByRole("button", { name: "Sign in" }).click();
     await mp.getByRole("tab", { name: "Create account" }).click();
-    await mp.locator("#aName").fill("Mate"); await mp.locator("#aPass").fill("secret2"); await mp.locator("#aCode").fill("family");
+    await mp.locator("#aName").fill("Mate"); await mp.locator("#aPass").fill("secret2a"); await mp.locator("#aCode").fill("family");
     await mp.getByRole("button", { name: "Create my account" }).click();
     await mp.waitForTimeout(500);
     const famView = await mp.evaluate(async () => JSON.stringify(await fetch("/api/family/mover", { credentials: "same-origin" }).then((r) => r.json())));
@@ -594,7 +594,7 @@ async function a11y(page, label) {
     const pg = await ctx.newPage();
     await pg.goto(base + "/", { waitUntil: "networkidle" });
     // a normal member sees Home / Together / Settings, no Admin, plus the account button (opens the menu)
-    await pg.evaluate(() => fetch("/api/signup", { method: "POST", headers: { "Content-Type": "application/json" }, credentials: "same-origin", body: JSON.stringify({ username: "Rae", password: "secret9", code: "family" }) }));
+    await pg.evaluate(() => fetch("/api/signup", { method: "POST", headers: { "Content-Type": "application/json" }, credentials: "same-origin", body: JSON.stringify({ username: "Rae", password: "secret9a", code: "family" }) }));
     await pg.goto(base + "/", { waitUntil: "networkidle" });
     const rail = pg.getByLabel("Primary");
     await rail.getByRole("button", { name: "Home" }).waitFor({ timeout: 8000 });
@@ -671,7 +671,7 @@ async function a11y(page, label) {
     // Omar: an account in the family with a shared item (packed) and a private item.
     const O = await browser.newContext({ viewport: { width: 375, height: 812 } });
     const o = await O.newPage();
-    await signup(o, "Omar", "secret1");
+    await signup(o, "Omar", "secret1a");
     await createTrip(o, "Trip to Tokyo");
     await addItem(o, "Beach towel");
     await o.getByRole("checkbox", { name: "Pack: Beach towel" }).click();   // pack the shared item
@@ -682,7 +682,7 @@ async function a11y(page, label) {
     // Nadia: a second account in the same family; packs one item so her own card shows progress.
     const N = await browser.newContext({ viewport: { width: 375, height: 812 } });
     const n = await N.newPage();
-    await signup(n, "Nadia", "secret2");
+    await signup(n, "Nadia", "secret2a");
     await createTrip(n, "Trip to Tokyo");
     await addItem(n, "Sunhat");
     await n.getByRole("checkbox", { name: "Pack: Sunhat" }).click();
@@ -721,7 +721,7 @@ async function a11y(page, label) {
     const ctx = await browser.newContext({ viewport: { width: 375, height: 812 } });
     const pg = await ctx.newPage();
     // The one-page form is the fast path (signed-in "Plan a trip" / guest "Plan another trip").
-    await signup(pg, "Pil", "secret1");
+    await signup(pg, "Pil", "secret1a");
     await pg.getByRole("button", { name: /^Plan a/ }).click();
     await pg.locator("#main h1", { hasText: "Plan a trip" }).first().waitFor({ timeout: 8000 });
     await pg.getByLabel("Trip name").fill("Pilgrimage trip");
@@ -746,7 +746,7 @@ async function a11y(page, label) {
   await test("New-trip: ready-made Summer trip builds the expected lists", async () => {
     const ctx = await browser.newContext({ viewport: { width: 375, height: 812 } });
     const pg = await ctx.newPage();
-    await signup(pg, "Sol", "secret1");
+    await signup(pg, "Sol", "secret1a");
     await createTrip(pg, "Summer holiday", "Summer trip");
     const trip = await pg.evaluate(async () => {
       const req = indexedDB.open("baggo"); const db = await new Promise((r) => { req.onsuccess = () => r(req.result); });
@@ -768,7 +768,7 @@ async function a11y(page, label) {
     const ctx = await browser.newContext({ viewport: { width: 375, height: 812 }, acceptDownloads: true });
     const pg = await ctx.newPage();
     // one-page form (signed-in) — the transport step lives here as well as in the guided survey
-    await signup(pg, "Romer", "secret1");
+    await signup(pg, "Romer", "secret1a");
     await pg.getByRole("button", { name: /^Plan a/ }).click();
     await pg.locator("#main h1", { hasText: "Plan a trip" }).first().waitFor({ timeout: 8000 });
     await pg.getByLabel("Trip name").fill("Trip to Rome");
@@ -803,7 +803,7 @@ async function a11y(page, label) {
   await test("Travel tips: a plane trip shows a collapsed 'Travel tips for Plane' panel with the expected lines", async () => {
     const ctx = await browser.newContext({ viewport: { width: 375, height: 812 } });
     const pg = await ctx.newPage();
-    await signup(pg, "Tipper", "secret1");
+    await signup(pg, "Tipper", "secret1a");
     await pg.getByRole("button", { name: /^Plan a/ }).click();
     await pg.locator("#main h1", { hasText: "Plan a trip" }).first().waitFor({ timeout: 8000 });
     await pg.getByLabel("Trip name").fill("Rome tips");
@@ -857,7 +857,7 @@ async function a11y(page, label) {
     // via the one-page form (signed-in): same Summer template, no transport
     const fc = await browser.newContext({ viewport: { width: 375, height: 812 } });
     const fp = await fc.newPage();
-    await signup(fp, "Former", "secret1");
+    await signup(fp, "Former", "secret1a");
     await createTrip(fp, "Form Trip", "Summer trip");
     const viaForm = norm(await getTrip(fp, "Form Trip"));
     await fc.close();
@@ -881,7 +881,7 @@ async function a11y(page, label) {
   await test("signed-in v2 Trip: dense item row holds a11y at 320px", async () => {
     const ctx = await browser.newContext({ viewport: { width: 320, height: 720 } });
     const pg = await ctx.newPage();
-    await signup(pg, "Tess", "secret1");
+    await signup(pg, "Tess", "secret1a");
     await createTrip(pg, "Narrow trip");
     await addItem(pg, "Travel adapter");
     await pg.getByRole("button", { name: "Shared with family: Travel adapter" }).click();   // make it private (shows the tag + eye-on)
@@ -895,7 +895,7 @@ async function a11y(page, label) {
   await test("signed-in New-trip (v2): nothing auto-created; a ready-made template adds its lists", async () => {
     const ctx = await browser.newContext({ viewport: { width: 320, height: 720 } });
     const pg = await ctx.newPage();
-    await signup(pg, "Nia", "secret1");
+    await signup(pg, "Nia", "secret1a");
     const countTrips = () => pg.evaluate(async () => {
       const req = indexedDB.open("baggo"); const db = await new Promise((r) => { req.onsuccess = () => r(req.result); });
       const all = await new Promise((r) => { const q = db.transaction("trips").objectStore("trips").getAll(); q.onsuccess = () => r(q.result); });
@@ -924,7 +924,7 @@ async function a11y(page, label) {
   await test("trip with a travel date shows the live countdown boxes", async () => {
     const ctx = await browser.newContext({ viewport: { width: 375, height: 812 }, serviceWorkers: "block" });
     const pg = await ctx.newPage();
-    await signup(pg, "Timer", "secret1");
+    await signup(pg, "Timer", "secret1a");
     await createTrip(pg, "Dated trip");
     // set a travel date via the countdown control
     await pg.getByRole("button", { name: "Set travel date" }).click();
@@ -948,7 +948,7 @@ async function a11y(page, label) {
   await test("Settings: export offered; delete account works and signs out", async () => {
     const ctx = await browser.newContext({ viewport: { width: 375, height: 812 }, serviceWorkers: "block" });
     const pg = await ctx.newPage();
-    await signup(pg, "Goner", "secret1");
+    await signup(pg, "Goner", "secret1a");
     await pg.getByRole("button", { name: /Menu/ }).click();
     await pg.getByRole("button", { name: "My account" }).click();
     await pg.locator("#main h1", { hasText: "Account" }).first().waitFor({ timeout: 8000 });
@@ -967,7 +967,7 @@ async function a11y(page, label) {
   await test("emergency contacts: add, share, delete; export includes them", async () => {
     const ctx = await browser.newContext({ viewport: { width: 375, height: 812 }, acceptDownloads: true, permissions: ["clipboard-read", "clipboard-write"] });
     const pg = await ctx.newPage();
-    await signup(pg, "Carey", "secret1");
+    await signup(pg, "Carey", "secret1a");
     await pg.getByRole("button", { name: /Menu/ }).click();
     await pg.getByRole("button", { name: "My account" }).click();
     await pg.getByRole("button", { name: "Manage emergency contacts" }).click();
